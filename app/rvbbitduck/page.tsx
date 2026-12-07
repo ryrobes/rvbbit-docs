@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -24,6 +25,7 @@ import "./duck.css";
 const GH = "https://github.com/ryrobes/rvbbitduck";
 const DOC_FUNCTIONS = `${GH}/blob/main/docs/FUNCTIONS.md`;
 const DOC_SYNTAX = `${GH}/blob/main/docs/SYNTAX.md`;
+const COMMUNITY_PAGE = "https://duckdb.org/community_extensions/extensions/rvbbit";
 
 export const metadata: Metadata = {
   title: "rvbbitduck: semantic SQL for DuckDB",
@@ -244,7 +246,7 @@ const features = [
   }
 ];
 
-const faq: [string, string][] = [
+const faq: [string, ReactNode][] = [
   [
     "Do I need Clover, Hutch or any gateway?",
     "No. The extension makes its own OpenRouter calls through libcurl. By default it posts to https://openrouter.ai. You would only point rvbbit_base_url at Hutch or another gateway if that gateway serves /api/alpha/decisions, /api/v1/chat/completions and /api/v1/embeddings."
@@ -279,11 +281,18 @@ const faq: [string, string][] = [
   ],
   [
     "Does it run in the browser or on Windows?",
-    "There is no WASM build yet: the native client is libcurl. Windows builds support OpenRouter HTTP, and MCP over HTTP and SSE. Local stdio MCP servers are not supported on Windows yet: attach raises and says to use http or sse. The community draft targets linux_amd64, linux_arm64, osx_amd64, osx_arm64 and windows_amd64."
+    "There is no WASM build yet: the native client is libcurl. A build from source supports OpenRouter HTTP, and MCP over HTTP and SSE, on Windows. Local stdio MCP servers are not supported on Windows yet: attach raises and says to use http or sse. Platforms are linux_amd64, linux_arm64, osx_amd64, osx_arm64 and windows_amd64. The first community package supports OpenRouter HTTP on Windows, but MCP on Windows still raises."
   ],
   [
     "Is it published as a community extension?",
-    "Not yet. A submission is open on duckdb/community-extensions. Until that pull request is merged, INSTALL rvbbit FROM community will not work, so build it from source."
+    <>
+      Yes. On DuckDB 2.0.1: <code>INSTALL rvbbit FROM community;</code>{" "}
+      <code>LOAD rvbbit;</code> <code>SELECT rvbbit.version();</code> It is listed
+      on the{" "}
+      <a href={COMMUNITY_PAGE} target="_blank" rel="noreferrer">
+        official DuckDB community extensions page
+      </a>.
+    </>
   ]
 ];
 
@@ -401,7 +410,7 @@ export default function RvbbitDuckPage() {
           <div className="rd-hero-copy">
             <p className="rd-status">
               <span className="rd-pulse" aria-hidden="true" />
-              Pre-release · community install coming soon
+              Available now · a DuckDB community extension
             </p>
             <h1>
               Semantic SQL,
@@ -418,7 +427,7 @@ export default function RvbbitDuckPage() {
                 <GithubIcon /> View on GitHub
               </a>
               <a className="rd-btn ghost" href="#install">
-                Build it today <ArrowRight size={16} aria-hidden="true" />
+                Install it <ArrowRight size={16} aria-hidden="true" />
               </a>
             </div>
             <div className="rd-oneliner">
@@ -1010,15 +1019,32 @@ FROM tickets;`}</SqlCode>
         <div className="rd-wrap">
           <div className="rd-head rd-reveal">
             <p className="rd-eyebrow">Install</p>
-            <h2>Build it today. Community install is next.</h2>
+            <h2>Install from community, or build from source.</h2>
             <p>
-              Pinned to DuckDB <b>2.0.1</b> through the official C++ extension template. The community
-              descriptor draft lives in the repo, and is not in <code>duckdb/community-extensions</code>{" "}
-              until that submission is approved.
+              Pinned to DuckDB <b>2.0.1</b> through the official C++ extension template. It is published
+              as a DuckDB community extension.
             </p>
           </div>
 
           <div className="rd-install">
+            <div className="rd-card rd-reveal">
+              <p className="rd-badge live">Available now</p>
+              <h3>Community extension</h3>
+              <p className="rd-small">
+                On DuckDB 2.0.1, install it with:
+              </p>
+              <SqlCode ariaLabel="Community install">{sqlCommunity}</SqlCode>
+              <p className="rd-small">
+                Listed on the{" "}
+                <a href={COMMUNITY_PAGE} target="_blank" rel="noreferrer">
+                  official DuckDB community extensions page
+                </a>. Platforms are <code>linux_amd64</code>, <code>linux_arm64</code>, <code>osx_amd64</code>,{" "}
+                <code>osx_arm64</code> and <code>windows_amd64</code>. There is no WASM build. This first
+                community package supports OpenRouter HTTP on Windows; MCP on Windows still raises.
+                ESTIMATE and Windows MCP over HTTP or SSE are in the source tree, not in this first
+                community build.
+              </p>
+            </div>
             <div className="rd-card rd-reveal">
               <p className="rd-badge live">Available now</p>
               <h3>Build from source</h3>
@@ -1031,20 +1057,6 @@ FROM tickets;`}</SqlCode>
                 stock DuckDB binary loads the shared library by path:
               </p>
               <SqlCode ariaLabel="Load by path">{sqlLoadPath}</SqlCode>
-            </div>
-            <div className="rd-card rd-reveal">
-              <p className="rd-badge soon">Coming soon</p>
-              <h3>Community extension</h3>
-              <p className="rd-small">
-                After the submission is accepted, a DuckDB 2.0.1 build installs it with:
-              </p>
-              <SqlCode ariaLabel="Community install, coming soon">{sqlCommunity}</SqlCode>
-              <p className="rd-small">
-                The draft targets <code>linux_amd64</code>, <code>linux_arm64</code>, <code>osx_amd64</code>,{" "}
-                <code>osx_arm64</code> and <code>windows_amd64</code>. WASM builds are not part of it.
-                Windows builds OpenRouter HTTP, plus MCP over HTTP and SSE. Local stdio MCP servers
-                are not supported on Windows yet.
-              </p>
             </div>
           </div>
 
