@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   Boxes,
+  Calculator,
   Check,
   Cpu,
   GitFork,
@@ -27,12 +28,12 @@ const DOC_SYNTAX = `${GH}/blob/main/docs/SYNTAX.md`;
 export const metadata: Metadata = {
   title: "rvbbitduck: semantic SQL for DuckDB",
   description:
-    "rvbbitduck brings rvbbit semantic SQL to DuckDB 2.0+: decisions, lazy decision trees, embeddings, semantic aggregates, a cost ledger, local providers and MCP, with one OpenRouter key and no gateway.",
+    "rvbbitduck brings rvbbit semantic SQL to DuckDB 2.0+: decisions, lazy decision trees, embeddings, semantic aggregates, a cost ledger, ESTIMATE before you spend, local providers and MCP, with one OpenRouter key and no gateway.",
   alternates: { canonical: "/rvbbitduck/" },
   openGraph: {
     title: "rvbbitduck: semantic SQL for DuckDB",
     description:
-      "Decisions, lazy decision trees, embeddings and MCP as ordinary DuckDB SQL. One extension, one OpenRouter key.",
+      "Decisions, lazy decision trees, embeddings and MCP as ordinary DuckDB SQL. ESTIMATE prices a query before it runs. One extension, one OpenRouter key.",
     url: "https://rvbbit.ai/rvbbitduck/",
     type: "website"
   }
@@ -151,6 +152,26 @@ SELECT * FROM MCP gh.list_directory(path := '.');
 SELECT * FROM MCP mcp_gh.list_directory(path := '.');
 CALL MCP gh.create_issue(title := 'cancel') WITH IDEMPOTENCY 'idem-1';`;
 
+const sqlEstimate = `SET active_grammar_extensions = ['rvbbit'];
+
+ESTIMATE
+  SELECT rvbbit.truth(body, 'the customer wants to cancel')
+  FROM tickets
+  LIMIT 100;
+
+EXPLAIN RVBBIT
+  SELECT rvbbit.truth(body, 'the customer wants to cancel')
+  FROM tickets
+  LIMIT 100;`;
+
+const sqlExplainCost = `SELECT function, model, est_rows, cache_hit_rate, est_calls,
+       est_cost_usd, est_latency_ms, confidence, notes
+FROM rvbbit.explain_cost($$
+  SELECT rvbbit.truth(body, 'cancel')
+  FROM tickets
+  LIMIT 4 OFFSET 1
+$$);`;
+
 const cloneCmd =
   "git clone --recurse-submodules https://github.com/ryrobes/rvbbitduck.git";
 const buildCmds = `git clone --recurse-submodules https://github.com/ryrobes/rvbbitduck.git
@@ -206,8 +227,8 @@ const features = [
   {
     icon: Receipt,
     title: "A ledger for every call",
-    body: "Each OpenRouter call and each cache hit becomes a row: model, tokens, cost, latency, status. The total in spend() is the exact sum. Your key is never stored.",
-    chips: ["ledger()", "spend()"]
+    body: "Each OpenRouter call and each cache hit becomes a row: model, tokens, cost, latency, status. The total in spend() is the exact sum. ESTIMATE uses that history to price a query before anything is sent. Your key is never stored.",
+    chips: ["ESTIMATE", "ledger()", "spend()"]
   },
   {
     icon: Cpu,
@@ -218,7 +239,7 @@ const features = [
   {
     icon: Plug,
     title: "MCP, from SQL",
-    body: "Attach any MCP server over HTTP or stdio. Call tools, read rows, wrap them as macros, or use FROM MCP. Mutations are guarded and never cached.",
+    body: "Attach any MCP server over HTTP, SSE, or stdio. Call tools, read rows, wrap them as macros, or use FROM MCP. HTTP and SSE run on Linux, macOS, and Windows. Local stdio servers are Linux and macOS. Mutations are guarded and never cached.",
     chips: ["mcp_call", "mcp_rows", "mcp_wrap"]
   }
 ];
@@ -242,11 +263,11 @@ const faq: [string, string][] = [
   ],
   [
     "Is the grammar on by default?",
-    "No. Everything works as plain functions. MEANS, ABOUT, SEMANTIC CASE, CREATE DECISION TREE, DECIDE, FROM MCP and CALL MCP are opt-in sugar: SET active_grammar_extensions = ['rvbbit']. They desugar to the same functions."
+    "No. Everything works as plain functions. MEANS, ABOUT, SEMANTIC CASE, CREATE DECISION TREE, DECIDE, FROM MCP, CALL MCP, ESTIMATE and EXPLAIN RVBBIT are opt-in sugar: SET active_grammar_extensions = ['rvbbit']. They desugar to the same functions. Plain EXPLAIN is still DuckDB's explain."
   ],
   [
     "How do I keep an eye on cost?",
-    "SELECT * FROM rvbbit.ledger() has one row per call and per cache hit. rvbbit.spend() totals requests, cache hits, tokens and cost. Cache hits cost 0. Calls to other providers cost 0 unless the response reports usage.cost."
+    "ESTIMATE a query, or SELECT * FROM rvbbit.explain_cost($$...$$), to plan it without calling any model. The estimate uses your ledger and cache: rows, hit rate, calls, tokens, cost and latency, per function. After you run it, rvbbit.ledger() has one row per call and per cache hit, and rvbbit.spend() totals them. Cache hits cost 0. Cost is NULL when the ledger has no priced call for that model. Calls to other providers cost 0 unless the response reports usage.cost."
   ],
   [
     "What happens when a request fails?",
@@ -258,11 +279,11 @@ const faq: [string, string][] = [
   ],
   [
     "Does it run in the browser or on Windows?",
-    "There is no WASM build yet: the native client is libcurl. Windows builds support OpenRouter HTTP, and MCP on Windows raises with the reason. The community draft targets linux_amd64, linux_arm64, osx_amd64, osx_arm64 and windows_amd64."
+    "There is no WASM build yet: the native client is libcurl. Windows builds support OpenRouter HTTP, and MCP over HTTP and SSE. Local stdio MCP servers are not supported on Windows yet: attach raises and says to use http or sse. The community draft targets linux_amd64, linux_arm64, osx_amd64, osx_arm64 and windows_amd64."
   ],
   [
     "Is it published as a community extension?",
-    "Not yet. The descriptor draft is in the repo and is not in duckdb/community-extensions until its submission is approved. Until then, build it from source."
+    "Not yet. A submission is open on duckdb/community-extensions. Until that pull request is merged, INSTALL rvbbit FROM community will not work, so build it from source."
   ]
 ];
 
@@ -274,7 +295,8 @@ const edges = [
   "knn_text, topics, dedupe_groups and diff take VARCHAR[] and cap lists at 2000 texts. dedupe_groups is pairwise, so it is O(N²).",
   "Word operators such as MEANS are a dedicated expression alternative, not a new comparison precedence level. The function form stays the contract where the grammar cannot reach.",
   "A per-call model := on catalog operators and aggregates is planned. Today they follow the session setting.",
-  "FROM MCP arguments are constants: a join on the result works, a lateral reference to another row's column does not."
+  "FROM MCP arguments are constants: a join on the result works, a lateral reference to another row's column does not.",
+  "On Windows, local stdio MCP servers are not supported yet. Attach over HTTP or SSE instead."
 ];
 
 const lookups = [
@@ -353,6 +375,7 @@ export default function RvbbitDuckPage() {
           <nav>
             <a href="#features" data-spy="features">Features</a>
             <a href="#examples" data-spy="examples">Examples</a>
+            <a href="#estimate" data-spy="estimate">Estimate</a>
             <a href="#how" data-spy="how">How it works</a>
             <a href="#mcp" data-spy="mcp">MCP</a>
             <a href="#reference" data-spy="reference">Reference</a>
@@ -387,7 +410,8 @@ export default function RvbbitDuckPage() {
             </h1>
             <p className="rd-lede">
               Decisions, lazy decision trees, embeddings and MCP as ordinary expressions in
-              DuckDB 2.0+. One extension. One OpenRouter key. No gateway.
+              DuckDB 2.0+. Price a query before it runs. One extension. One OpenRouter key. No
+              gateway.
             </p>
             <div className="rd-cta">
               <a className="rd-btn primary" href={GH} target="_blank" rel="noreferrer">
@@ -438,6 +462,13 @@ export default function RvbbitDuckPage() {
                   label: "NEAREST",
                   file: "nearest.sql",
                   node: <SqlCode ariaLabel="Embeddings with NEAREST">{sqlNearest}</SqlCode>
+                },
+                {
+                  id: "estimate",
+                  label: "Estimate",
+                  file: "estimate.sql",
+                  note: "Plans the query. Nothing is sent to a model.",
+                  node: <SqlCode ariaLabel="ESTIMATE a query">{sqlEstimate}</SqlCode>
                 }
               ]}
             />
@@ -639,6 +670,114 @@ FROM tickets;`}</SqlCode>
         </div>
       </section>
 
+      {/* cost estimate */}
+      <section className="rd-section rd-est-band" id="estimate">
+        <div className="rd-wrap">
+          <div className="rd-head rd-reveal">
+            <p className="rd-eyebrow">Cost estimation</p>
+            <h2>The planner knows your AI bill.</h2>
+            <p>
+              <code>ESTIMATE</code> and <code>EXPLAIN RVBBIT</code> plan a query without calling any
+              model. So does <code>rvbbit.explain_cost(sql)</code>. They read your ledger and cache,
+              then report estimated rows, cache hit rate, model calls, tokens, cost and latency for
+              each rvbbit function. Every past call is already on the books. The numbers are an
+              estimate, not a quote.
+            </p>
+          </div>
+
+          <div className="rd-split rd-reveal">
+            <div className="rd-copy-col">
+              <h3>Price it, then run it.</h3>
+              <p>
+                Turn on the rvbbit grammar and put <code>ESTIMATE</code> in front of any statement,
+                or call the table function with the SQL as a string. Plain <code>EXPLAIN</code> is
+                still DuckDB&apos;s plan. Nothing is sent to OpenRouter, and MCP tools are not
+                invoked while planning.
+              </p>
+              <ul className="rd-checks">
+                <li>Constant arguments probe the same cache key the call would use.</li>
+                <li>Column arguments use the ledger&apos;s hit rate for that model.</li>
+                <li>Cost and latency are <code>NULL</code> when the ledger has no priced call.</li>
+              </ul>
+            </div>
+            <div className="rd-code-col">
+              <CodeTabs
+                label="Cost estimate examples"
+                tabs={[
+                  {
+                    id: "est-grammar",
+                    label: "ESTIMATE",
+                    file: "estimate.sql",
+                    note: "Opt-in grammar. EXPLAIN RVBBIT is the same table.",
+                    node: <SqlCode ariaLabel="ESTIMATE and EXPLAIN RVBBIT">{sqlEstimate}</SqlCode>
+                  },
+                  {
+                    id: "est-fn",
+                    label: "explain_cost",
+                    file: "explain_cost.sql",
+                    node: <SqlCode ariaLabel="rvbbit.explain_cost">{sqlExplainCost}</SqlCode>
+                  }
+                ]}
+              />
+            </div>
+          </div>
+
+          <div className="rd-est-result rd-reveal">
+            <div className="rd-est-result-bar">
+              <span className="rd-est-kicker">
+                <Calculator size={16} aria-hidden="true" /> Sample result, from the test suite
+              </span>
+              <code>LIMIT 4 OFFSET 1</code>
+            </div>
+            <p className="rd-est-query">
+              After one cache hit and one miss were already in the ledger,{" "}
+              <code>SELECT rvbbit.truth(body, &apos;cancel&apos;) FROM tickets LIMIT 4 OFFSET 1</code>
+              {" "}estimated this. Nothing was sent to a model.
+            </p>
+            <div className="rd-est-metrics">
+              <div>
+                <strong>5</strong>
+                <span>estimated rows</span>
+              </div>
+              <div>
+                <strong>0.5</strong>
+                <span>cache hit rate</span>
+              </div>
+              <div>
+                <strong>2.5</strong>
+                <span>estimated calls</span>
+              </div>
+              <div>
+                <strong>$4.25e-08</strong>
+                <span>estimated cost</span>
+              </div>
+              <div>
+                <strong>medium</strong>
+                <span>confidence</span>
+              </div>
+            </div>
+            <p className="rd-est-note">
+              Five rows, not four: <code>OFFSET</code> plus <code>LIMIT</code> is counted when the
+              limit sits above a volatile projection. The 0.5 hit rate is that earlier one-hit,
+              one-miss ledger history, so 2.5 of the five rows are priced as new calls.
+            </p>
+          </div>
+
+          <div className="rd-est-caveats rd-reveal">
+            <h3>Honest about the rough edges</h3>
+            <ul>
+              <li>Column text is not sampled. A <code>characters / 4</code> token fallback is only for constant text, and only when the ledger has no token average.</li>
+              <li><code>est_rows</code> is DuckDB&apos;s cardinality after optimization. A bad cardinality is a bad call count.</li>
+              <li>A model read from a column is priced as the session default. The estimate cannot see which model a later row will pick.</li>
+              <li>Retries are not included. <code>clean_year</code>, a blocking ward, and a 429 are counted as the first attempt.</li>
+              <li>A tree branch with no cached judgment uses probability 0.5. A cached judgment follows that branch.</li>
+              <li>Aggregates are counted by group and by batch of 12, not by input row, and distinct texts are capped at 48.</li>
+              <li>MCP is an invocation count. Token price and latency are left empty, and <code>mcp_rows</code> is not called while estimating.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
       {/* how it works */}
       <section className="rd-section" id="how">
         <div className="rd-wrap">
@@ -734,8 +873,9 @@ FROM tickets;`}</SqlCode>
             <p className="rd-eyebrow">Model Context Protocol</p>
             <h2>Any MCP server, as a SQL table.</h2>
             <p>
-              Primitives and grammar, inside the extension. HTTP (streamable, plus legacy SSE) and stdio
-              both run in-process. The secret type is <code>rvbbit_mcp</code>, not duckdb_mcp&apos;s attach form.
+              Primitives and grammar, inside the extension. HTTP (streamable, plus legacy SSE) runs
+              on Linux, macOS, and Windows. stdio runs on Linux and macOS. The secret type is{" "}
+              <code>rvbbit_mcp</code>, not duckdb_mcp&apos;s attach form.
             </p>
           </div>
 
@@ -771,7 +911,7 @@ FROM tickets;`}</SqlCode>
                 </li>
                 <li>
                   <Check size={16} aria-hidden="true" />
-                  <span>Stdio commands must be absolute paths listed in <code>rvbbit_mcp_allowed_commands</code>. Empty denies all stdio.</span>
+                  <span>Stdio commands must be absolute paths listed in <code>rvbbit_mcp_allowed_commands</code>. Empty denies all stdio. On Windows, attach over HTTP or SSE instead: local stdio servers are not supported there yet.</span>
                 </li>
                 <li>
                   <Check size={16} aria-hidden="true" />
@@ -902,7 +1042,8 @@ FROM tickets;`}</SqlCode>
               <p className="rd-small">
                 The draft targets <code>linux_amd64</code>, <code>linux_arm64</code>, <code>osx_amd64</code>,{" "}
                 <code>osx_arm64</code> and <code>windows_amd64</code>. WASM builds are not part of it.
-                Windows builds OpenRouter HTTP, and MCP on Windows raises and names the reason.
+                Windows builds OpenRouter HTTP, plus MCP over HTTP and SSE. Local stdio MCP servers
+                are not supported on Windows yet.
               </p>
             </div>
           </div>

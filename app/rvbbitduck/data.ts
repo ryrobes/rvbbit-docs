@@ -1,4 +1,4 @@
-// Generated from the README of ryrobes/rvbbitduck @ main (e5187ae). Do not hand-edit values.
+// Generated from the README of ryrobes/rvbbitduck @ main (25ce323). Do not hand-edit values.
 export const compareRows: string[][] = [
   [
     "`decide`",
@@ -135,6 +135,12 @@ export const referenceCats: [string, string[]][] = [
       "ledger",
       "spend",
       "ledger_reset"
+    ]
+  ],
+  [
+    "Cost",
+    [
+      "explain_cost"
     ]
   ],
   [
