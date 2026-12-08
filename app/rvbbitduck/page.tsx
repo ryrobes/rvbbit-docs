@@ -281,7 +281,7 @@ const faq: [string, ReactNode][] = [
   ],
   [
     "Does it run in the browser or on Windows?",
-    "There is no WASM build yet: the native client is libcurl. A build from source supports OpenRouter HTTP, and MCP over HTTP and SSE, on Windows. Local stdio MCP servers are not supported on Windows yet: attach raises and says to use http or sse. Platforms are linux_amd64, linux_arm64, osx_amd64, osx_arm64 and windows_amd64. The first community package supports OpenRouter HTTP on Windows, but MCP on Windows still raises."
+    "There is no WASM build yet: the native client is libcurl. The community package supports OpenRouter HTTP, and MCP over HTTP and SSE, on Windows. Local stdio MCP servers are not supported on Windows yet: attach raises and says to use http or sse. Platforms are linux_amd64, linux_arm64, osx_amd64, osx_arm64 and windows_amd64."
   ],
   [
     "Is it published as a community extension?",
@@ -1039,10 +1039,9 @@ FROM tickets;`}</SqlCode>
                 <a href={COMMUNITY_PAGE} target="_blank" rel="noreferrer">
                   official DuckDB community extensions page
                 </a>. Platforms are <code>linux_amd64</code>, <code>linux_arm64</code>, <code>osx_amd64</code>,{" "}
-                <code>osx_arm64</code> and <code>windows_amd64</code>. There is no WASM build. This first
-                community package supports OpenRouter HTTP on Windows; MCP on Windows still raises.
-                ESTIMATE and Windows MCP over HTTP or SSE are in the source tree, not in this first
-                community build.
+                <code>osx_arm64</code> and <code>windows_amd64</code>. There is no WASM build. The community
+                package includes <code>ESTIMATE</code> and MCP over HTTP or SSE on Windows. On Windows, stdio
+                MCP still raises and says to use http or sse.
               </p>
             </div>
             <div className="rd-card rd-reveal">
